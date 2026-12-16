@@ -87,7 +87,7 @@ def _read_number(source: str, i: int, line: int, col: int):
 def _read_name(source: str, i: int, line: int, col: int):
     start_line, start_col = line, col
     j = i
-    while j < len(source) and source[j].isalpha():
+    while j < len(source) and (source[j].isalnum() or source[j] == '_'):
         j += 1
     value = source[i:j]
     if value == 'list':

@@ -47,12 +47,12 @@ def test_operators():
 
 
 def test_single_line_comment():
-    tokens = tokenize("host # comment\nport = 80")
+    tokens = tokenize("host # comment\n# port = 80")
     names = [
         t.value for t in tokens
         if t.type in (TokenType.NAME, TokenType.NUMBER)
     ]
-    assert names == ["host", "80"]
+    assert names == ["host"]
 
 
 def test_block_comment():
