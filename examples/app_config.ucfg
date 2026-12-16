@@ -1,0 +1,17 @@
+# Конфигурация приложения
+{{!
+Основные настройки приложения
+}}
+
+def APP_VERSION := 42;
+def LOG_LEVEL := @"INFO";
+def MAX_UPLOAD_SIZE := 1048576;
+
+app_name = @"MyApplication";
+version = |APP_VERSION|;
+log_level = |LOG_LEVEL|;
+debug = 0b0;
+features = (list @"auth" @"dashboard" @"reports");
+limits = (list 100 200 500);
+max_upload = |MAX_UPLOAD_SIZE|;
+flags = 0b1010;

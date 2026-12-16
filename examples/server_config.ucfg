@@ -1,0 +1,18 @@
+# Конфигурация веб-сервера
+{{!
+Production настройки веб-сервера
+Версия: 1.0
+}}
+
+def DEFAULT_PORT := 8080;
+def MAX_CONNECTIONS := 100;
+def ADMIN_EMAIL := @"admin@example.com";
+def TIMEOUT := 30;
+
+host = @"0.0.0.0";
+port = |DEFAULT_PORT|;
+max_connections = |MAX_CONNECTIONS|;
+admin_email = |ADMIN_EMAIL|;
+allowed_origins = (list @"http://localhost:3000" @"https://example.com");
+timeouts = (list |TIMEOUT| 60 120);
+binary_mode = 0b1;

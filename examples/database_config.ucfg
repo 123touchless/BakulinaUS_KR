@@ -1,0 +1,17 @@
+# Конфигурация базы данных PostgreSQL
+{{!
+Настройки подключения к БД
+}}
+
+def DB_PORT := 5432;
+def POOL_SIZE := 10;
+
+db_host = @"localhost";
+db_port = |DB_PORT|;
+db_name = @"myapp_db";
+db_user = @"postgres";
+db_password = @"secret123";
+pool_size = |POOL_SIZE|;
+ssl_enabled = 0b1;
+replicas = (list @"replica1.example.com" @"replica2.example.com");
+max_retries = 3;
