@@ -20,3 +20,4 @@ Thumbs.db
 
 *.toml
 !pyproject.toml
+*.ucfg

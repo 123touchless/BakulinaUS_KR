@@ -1,5 +1,4 @@
 
-
 from dataclasses import dataclass
 from typing import List, Union
 from .lexer import Token, TokenType
@@ -36,7 +35,9 @@ class ConstantRef:
 @dataclass
 class Assignment:
     name: str
-    value: Union['NumberLiteral', 'StringLiteral', 'ArrayLiteral', 'ConstantRef']
+    value: Union[
+        'NumberLiteral', 'StringLiteral', 'ArrayLiteral', 'ConstantRef'
+    ]
     line: int = 0
     col: int = 0
 

@@ -1,8 +1,6 @@
 
 from enum import Enum, auto
 from dataclasses import dataclass
-
-
 class TokenType(Enum):
     NUMBER = auto()
     STRING = auto()
@@ -16,6 +14,13 @@ class TokenType(Enum):
     EQUALS = auto()
     PIPE = auto()
     EOF = auto()
+
+
+SIMPLE_TOKENS = {
+    '=': TokenType.EQUALS, ';': TokenType.SEMICOLON,
+    '(': TokenType.LPAREN, ')': TokenType.RPAREN,
+    '|': TokenType.PIPE,
+}
 
 
 @dataclass
@@ -61,7 +66,8 @@ def _read_string(source: str, i: int, line: int, col: int):
     if j >= len(source):
         raise LexerError("Unclosed string", start_line, start_col)
     value = source[i + 2:j]
-    return Token(TokenType.STRING, value, start_line, start_col), j + 1, line, col + 1
+    token = Token(TokenType.STRING, value, start_line, start_col)
+    return token, j + 1, line, col + 1
 
 
 def _read_binary(source: str, i: int, line: int, col: int):
@@ -72,7 +78,8 @@ def _read_binary(source: str, i: int, line: int, col: int):
     if j == i + 2:
         raise LexerError("Invalid binary number", line, col)
     value = source[i:j]
-    return Token(TokenType.NUMBER, value, start_line, start_col), j, line, col + (j - i)
+    token = Token(TokenType.NUMBER, value, start_line, start_col)
+    return token, j, line, col + (j - i)
 
 
 def _read_number(source: str, i: int, line: int, col: int):
@@ -81,7 +88,8 @@ def _read_number(source: str, i: int, line: int, col: int):
     while j < len(source) and source[j].isdigit():
         j += 1
     value = source[i:j]
-    return Token(TokenType.NUMBER, value, start_line, start_col), j, line, col + (j - i)
+    token = Token(TokenType.NUMBER, value, start_line, start_col)
+    return token, j, line, col + (j - i)
 
 
 def _read_name(source: str, i: int, line: int, col: int):
@@ -99,70 +107,55 @@ def _read_name(source: str, i: int, line: int, col: int):
     return Token(tt, value, start_line, start_col), j, line, col + (j - i)
 
 
+def _skip_ignored(source: str, i: int, line: int, col: int):
+
+    ch = source[i]
+    if ch in ' \t\r':
+        return i + 1, line, col + 1
+    if ch == '\n':
+        return i + 1, line + 1, 1
+    if ch == '#':
+        end = source.find('\n', i)
+        return (len(source) if end == -1 else end), line, col
+    if source.startswith('{{!', i):
+        return _skip_block_comment(source, i, line, col)
+    return i, line, col
+
+
+def _read_operator(source: str, i: int, line: int, col: int):
+    if source.startswith(':=', i):
+        token = Token(TokenType.ASSIGN, ':=', line, col)
+    elif source[i] in SIMPLE_TOKENS:
+        token = Token(SIMPLE_TOKENS[source[i]], source[i], line, col)
+    else:
+        raise LexerError(f"Unexpected character: {source[i]!r}", line, col)
+    length = len(token.value)
+    return token, i + length, line, col + length
+
+
+def _read_token(source: str, i: int, line: int, col: int):
+    if source.startswith('@"', i):
+        return _read_string(source, i, line, col)
+    if source.startswith(('0b', '0B'), i):
+        return _read_binary(source, i, line, col)
+    if source[i].isdigit():
+        return _read_number(source, i, line, col)
+    if source[i].isalpha():
+        return _read_name(source, i, line, col)
+    return _read_operator(source, i, line, col)
+
+
 def tokenize(source: str) -> list:
     tokens = []
     line, col, i = 1, 1, 0
 
     while i < len(source):
-        ch = source[i]
-
-        if ch in ' \t\r':
-            i += 1
-            col += 1
+        next_i, line, col = _skip_ignored(source, i, line, col)
+        if next_i != i:
+            i = next_i
             continue
-        if ch == '\n':
-            i += 1
-            line += 1
-            col = 1
-            continue
-
-        if ch == '#':
-            while i < len(source) and source[i] != '\n':
-                i += 1
-            continue
-
-        if i + 2 < len(source) and source[i:i + 3] == '{{!':
-            i, line, col = _skip_block_comment(source, i, line, col)
-            continue
-
-        if ch == '@' and i + 1 < len(source) and source[i + 1] == '"':
-            tok, i, line, col = _read_string(source, i, line, col)
-            tokens.append(tok)
-            continue
-
-        if ch == '0' and i + 1 < len(source) and source[i + 1] in 'bB':
-            tok, i, line, col = _read_binary(source, i, line, col)
-            tokens.append(tok)
-            continue
-
-        if ch.isdigit():
-            tok, i, line, col = _read_number(source, i, line, col)
-            tokens.append(tok)
-            continue
-
-        if ch.isalpha():
-            tok, i, line, col = _read_name(source, i, line, col)
-            tokens.append(tok)
-            continue
-
-        if ch == ':' and i + 1 < len(source) and source[i + 1] == '=':
-            tokens.append(Token(TokenType.ASSIGN, ':=', line, col))
-            i += 2
-            col += 2
-            continue
-
-        simple = {
-            '=': TokenType.EQUALS, ';': TokenType.SEMICOLON,
-            '(': TokenType.LPAREN, ')': TokenType.RPAREN,
-            '|': TokenType.PIPE,
-        }
-        if ch in simple:
-            tokens.append(Token(simple[ch], ch, line, col))
-            i += 1
-            col += 1
-            continue
-
-        raise LexerError(f"Unexpected character: {ch!r}", line, col)
+        token, i, line, col = _read_token(source, i, line, col)
+        tokens.append(token)
 
     tokens.append(Token(TokenType.EOF, '', line, col))
     return tokens
